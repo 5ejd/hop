@@ -61,6 +61,10 @@ function Read-Iso([string]$Path, $Distro, $Hold = $null) {
     if ($liveFiles.Count) { $files = @($files | Where-Object { $_.FullName -notin $liveFiles.FullName }) }
 
     if (-not (Test-Path -LiteralPath (Join-Path $root 'EFI\BOOT\BOOTX64.EFI'))) {
+        # An ARM64 ISO keeps its boot loader under another name, and this PC's firmware can't start it.
+        if (Test-Path -LiteralPath (Join-Path $root 'EFI\BOOT\BOOTAA64.EFI')) {
+            throw 'This ISO is built for ARM64 PCs, and this PC has an Intel or AMD processor. Use the ISO for this PC: for NixOS, the one ending -x86_64-linux.iso.'
+        }
         throw 'This ISO cannot start on a modern (UEFI) PC.'
     }
     if ($Distro.EspShell -and -not (Test-Path -LiteralPath (Join-Path $root $Distro.EspShell))) {
@@ -71,13 +75,13 @@ function Read-Iso([string]$Path, $Distro, $Hold = $null) {
     } else {
         # The boot loader finds the installer partition by this file.
         if (-not (Test-Path -LiteralPath (Join-Path $root '.disk\info'))) {
-            throw 'This ISO is not an Ubuntu-style live system. hop can use your own ISO of an Ubuntu-based system, or of Omarchy, Arch, CachyOS, Fedora, Ultramarine or Debian. Otherwise pick the system from the list.'
+            throw 'This ISO is not an Ubuntu-style live system. hop can use your own ISO of an Ubuntu-based system, or of Omarchy, Arch, CachyOS, Fedora, Ultramarine, Debian or NixOS. Otherwise pick the system from the list.'
         }
         $live = Get-ChildItem -LiteralPath $root -Directory -Force | Where-Object {
             $_.Name -like 'casper*' -and (Get-ChildItem -LiteralPath $_.FullName -Filter '*.squashfs' -Force)
         }
         if (-not $live) {
-            throw 'This ISO is not an Ubuntu-style live system. hop can use your own ISO of an Ubuntu-based system, or of Omarchy, Arch, CachyOS, Fedora, Ultramarine or Debian. Otherwise pick the system from the list.'
+            throw 'This ISO is not an Ubuntu-style live system. hop can use your own ISO of an Ubuntu-based system, or of Omarchy, Arch, CachyOS, Fedora, Ultramarine, Debian or NixOS. Otherwise pick the system from the list.'
         }
     }
     if (-not (Test-BootConfigKnown $Distro $root)) {
@@ -166,6 +170,10 @@ function Find-IsoDistroId([string]$Root, [string]$VolumeLabel = '') {
         elseif ($VolumeLabel -match '^OMARCHY') { $id = 'omarchy' }
         elseif ($VolumeLabel -match '^CACHYOS') { $id = 'cachyos' }
         elseif ($VolumeLabel -match '^ARCH_\d{6}$') { $id = 'arch' }
+    } elseif ((Test-Path -LiteralPath (Join-Path $Root 'EFI\nixos-installer-image')) -and (Test-Path -LiteralPath (Join-Path $Root 'nix-store.squashfs')) -and (Test-Path -LiteralPath (Join-Path $Root 'version.txt'))) {
+        $id = 'nixos'
+    } elseif ($VolumeLabel -match '^nixos-graphical-' -and (Test-Path -LiteralPath (Join-Path $Root 'version.txt'))) {
+        $id = 'nixos'
     }
     if ($id -and (Get-Catalog | Where-Object Id -eq $id)) { $id }
 }

@@ -4,6 +4,7 @@
 
 ### Added
 
+- **NixOS**, with its graphical installer. hop always takes the newest stable NixOS release, as nixos.org names it. NixOS's EFI loader reads a fixed menu file on Windows' EFI partition, so hop writes that file to start the installer partition's own menu, and keeps the original for Undo. Its live initrd mounts the ISO by NixOS's own label, so hop decompresses it, rewrites that one line, and compresses it again, leaving every other entry as it was. Next to Windows only, with Secure Boot off. Your own NixOS ISO is recognised by what's on it.
 - **A Vietnamese translation of the README** (README.vi.md), linked from the top of the English one.
 
 ### Changed
